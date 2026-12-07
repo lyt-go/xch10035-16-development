@@ -12,6 +12,12 @@
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
+        <RouterLink
+          v-if="jointEntry"
+          class="btn"
+          :to="jointEntry.path"
+          :data-testid="jointEntry.testid"
+        >{{ jointEntry.label }}</RouterLink>
       </div>
     </header>
 
@@ -107,6 +113,16 @@ import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+// 树干测量与土壤检测都是联合补查单的现场作业，列表页给出直达入口。
+const jointEntry = computed(() => {
+  if (meta.key === 'trunk_measure') {
+    return { path: '/joint-supplement?review=1', label: '打开树干测量复核列表', testid: 'open-joint-review' }
+  }
+  if (meta.key === 'soil_test') {
+    return { path: '/joint-supplement', label: '打开联合补查单', testid: 'open-joint-order' }
+  }
+  return null
+})
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')

@@ -11,6 +11,7 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
+│   ├── src/views/JointInspectionView.vue 联合补查单工作台
 │   ├── src/data/modules.ts              18个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
@@ -70,6 +71,34 @@ npm run dev
 | 繁殖培育 | `propagation` | 繁殖记录 | 繁殖编号、母树编号、繁殖方式 |
 | 应急救护 | `emergency_rescue` | 救护记录 | 救护编号、古树编号、受灾类型 |
 | 保护档案 | `archive_report` | 档案记录 | 档案编号、古树编号、档案类型 |
+
+## 联合补查单
+
+树干测量和土壤检测原本只有单条登记；巡查员需要按同一条路线批量登记测点，并把
+胸径复核与土壤采样分别交给两组人员。联合补查单是独立的流程单据
+（`app/services/joint_supplement.py`），存放在 `documents` 表，不计入 20 个业务模块。
+
+- 分派：`POST /api/joint-supplement/dispatch`，一次为北线/南线的多个测点同时生成
+  `trunk_points`（胸径CM）和 `soil_points`（补采位置）两类明细，互不覆盖。
+- 现场作业：`POST /api/joint-supplement/{id}/actions`，按 `测点` 单独领取、提交、
+  回填、上传或退回。每个测点每一类作业最多只有一个当前负责班组。
+- 改线：`POST /api/joint-supplement/{id}/route-change`，只搬走点名的那一类作业并生成
+  接续单；另一类与既有结果（包括已验收的胸径）保持不动。
+- 接续：`POST /api/joint-supplement/{id}/continue`，新班组在接续单上领取跨线未完成项。
+- 复核：`GET /api/joint-supplement/{id}/review` 与 `/review` 列表，供树干测量核对
+  哪些复核已完整、B4 等指定土样是否真正到达、B3 的既有结果是否仍可查。
+- 跨线查询：`GET /api/joint-supplement/point-status?point=B4&type=trunk`。
+
+一次分派示例：
+
+```json
+{
+  "路线": "北线",
+  "胸径班组": "北线测量组",
+  "土壤班组": "北线土壤班",
+  "测点": [{"点位": "B3"}, {"点位": "B4"}, {"点位": "B5"}]
+}
+```
 
 ## 约定
 
